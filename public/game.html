@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Clockwork Extinction</title>
+  <link rel="modulepreload" href="game.js" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #100a07;
+      color: #f4e3c1;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .frame {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: #140c08;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .frame.portrait-landscape {
+      inset: auto;
+      top: 0;
+      left: 100vw;
+      width: 100dvh;
+      height: 100vw;
+      transform: rotate(90deg);
+      transform-origin: top left;
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #1b120c;
+    }
+
+    .hud {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      right: 12px;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: linear-gradient(180deg, rgba(28, 17, 10, 0.86), rgba(16, 10, 6, 0.90));
+      backdrop-filter: blur(6px);
+      border: 1.5px solid rgba(212, 155, 75, 0.65);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-weight: 600;
+      font-size: 12px;
+      letter-spacing: 0.3px;
+      box-shadow:
+        0 6px 20px rgba(0, 0, 0, 0.5),
+        inset 0 1px 0 rgba(255, 220, 150, 0.14);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: #ead3ab;
+    }
+
+    .stat span.val {
+      color: #ffc55c;
+      font-weight: 700;
+    }
+
+    .daily-hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: linear-gradient(90deg, rgba(224, 122, 42, 0.36), rgba(84, 188, 224, 0.28));
+      border: 1px solid #ffbe55;
+      color: #ffe7b0;
+    }
+
+    .daily-hud-pill.hidden {
+      display: none;
+    }
+
+    .bar-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #ead3ab;
+    }
+
+    .bar-outer {
+      width: 84px;
+      height: 11px;
+      background: rgba(10, 6, 4, 0.9);
+      border: 1.5px solid #d49b4b;
+      border-radius: 999px;
+      padding: 1px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.8);
+    }
+
+    .bar-outer.gate-outer {
+      width: 96px;
+      border-color: #6bc8e0;
+    }
+
+    .bar-outer.steam-outer {
+      width: 70px;
+      border-color: #c99752;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      transition: width 0.18s ease, background 0.25s ease;
+    }
+
+    .hp-bar-fill {
+      background: linear-gradient(90deg, #4cd97b, #a8e05f);
+    }
+
+    .gate-bar-fill {
+      width: 0%;
+      background: linear-gradient(90deg, #44c4e8, #ffd26e);
+    }
+
+    .steam-bar-fill {
+      background: linear-gradient(90deg, #e8a44a, #fff0ba);
+    }
+
+    .bonus-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid;
+      animation: badgePulse 1.4s infinite ease-in-out;
+    }
+
+    .badge.hidden {
+      display: none;
+    }
+
+    .badge-shield {
+      background: rgba(30, 92, 118, 0.72);
+      border-color: #6ce3ff;
+      color: #b8f4ff;
+    }
+
+    .badge-overdrive {
+      background: rgba(128, 52, 14, 0.78);
+      border-color: #ffb84d;
+      color: #ffe39e;
+    }
+
+    .badge-chrono {
+      background: rgba(74, 42, 112, 0.78);
+      border-color: #c79bff;
+      color: #edd9ff;
+    }
+
+    @keyframes badgePulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.22); }
+    }
+
+    .hud-btn {
+      background: linear-gradient(180deg, #c98a3e, #7c4c18);
+      color: #fff6e0;
+      border: 1.5px solid #e6b56c;
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .hud-btn:hover:not(:disabled) {
+      filter: brightness(1.14);
+    }
+
+    .hud-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .hud-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .overlay-card {
+      position: absolute;
+      inset: 0;
+      background: rgba(14, 9, 5, 0.84);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 8;
+    }
+
+    .overlay-card.hidden {
+      display: none;
+    }
+
+    .info-box {
+      max-width: 650px;
+      width: 100%;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: linear-gradient(160deg, rgba(64, 40, 24, 0.96), rgba(24, 15, 9, 0.98));
+      border: 2px solid #d49b4b;
+      border-radius: 14px;
+      padding: 18px 22px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+      text-align: left;
+    }
+
+    .info-box h2 {
+      color: #ffbe55;
+      font-size: 21px;
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    .info-subtitle {
+      color: #dfc395;
+      font-size: 12.5px;
+      text-align: center;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+
+    .daily-card {
+      background: linear-gradient(145deg, rgba(31, 46, 58, 0.88), rgba(38, 22, 13, 0.94));
+      border: 1.8px solid #6bc8e0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      box-shadow: inset 0 0 18px rgba(84, 200, 235, 0.14), 0 6px 16px rgba(0, 0, 0, 0.38);
+    }
+
+    .daily-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .daily-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .daily-badge-tag {
+      background: linear-gradient(90deg, #ff9234, #ffd257);
+      color: #211106;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .daily-boiler-name {
+      color: #9be8ff;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .streak-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 118, 36, 0.22);
+      border: 1px solid #ff9f43;
+      color: #ffd99c;
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+
+    .daily-details-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .daily-mini-box {
+      background: rgba(14, 10, 7, 0.62);
+      border: 1px solid rgba(212, 155, 75, 0.38);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+      line-height: 1.38;
+    }
+
+    .daily-mini-label {
+      color: #bfa67e;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 2px;
+    }
+
+    .daily-mini-val {
+      color: #fff0d0;
+      font-weight: 700;
+    }
+
+    .daily-mini-desc {
+      color: #d7c099;
+      font-size: 11px;
+      margin-top: 2px;
+    }
+
+    .daily-footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: #d7c099;
+      margin-bottom: 10px;
+    }
+
+    .history-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hist-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      background: rgba(15, 10, 7, 0.72);
+      border: 1px solid rgba(212, 155, 75, 0.35);
+      color: #9e8864;
+    }
+
+    .hist-dot.won {
+      background: rgba(34, 105, 58, 0.65);
+      border-color: #6df29c;
+      color: #b7ffcf;
+    }
+
+    .hist-dot.tried {
+      background: rgba(128, 76, 22, 0.65);
+      border-color: #ffbd59;
+      color: #ffe3a6;
+    }
+
+    .hist-dot.today {
+      box-shadow: 0 0 0 1.5px #6bc8e0;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .primary-action-btn {
+      flex: 1 1 180px;
+      background: linear-gradient(180deg, #e09c46, #8f571c);
+      color: #fff8eb;
+      border: 2px solid #ffd27d;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    .primary-action-btn.daily-cta {
+      background: linear-gradient(180deg, #2d8fb0, #164e66);
+      border-color: #8cebff;
+      color: #f2fcff;
+    }
+
+    .primary-action-btn.secondary-cta {
+      background: linear-gradient(180deg, #684429, #3b2313);
+      border-color: #c99752;
+      color: #f4e3c1;
+      flex: 0 1 auto;
+    }
+
+    .primary-action-btn:hover {
+      filter: brightness(1.12);
+    }
+
+    .primary-action-btn:active {
+      transform: scale(0.98);
+    }
+
+    .guide-toolbar {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .guide-toggle-btn {
+      flex: 1 1 auto;
+      background: rgba(20, 12, 7, 0.55);
+      border: 1px solid rgba(212, 155, 75, 0.4);
+      border-radius: 7px;
+      color: #e6c997;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .guide-lang-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      background: rgba(20, 12, 7, 0.72);
+      border: 1px solid rgba(212, 155, 75, 0.45);
+      border-radius: 7px;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+
+    .guide-lang-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 5px;
+      color: #d7c099;
+      padding: 4px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      line-height: 1.1;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .guide-lang-btn:hover {
+      color: #fff6e0;
+      background: rgba(212, 155, 75, 0.16);
+    }
+
+    .guide-lang-btn.active {
+      background: linear-gradient(180deg, #c98a3e, #7c4c18);
+      border-color: #e6b56c;
+      color: #fff6e0;
+    }
+
+    .guide-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #f4e3c1;
+      margin-bottom: 8px;
+    }
+
+    .guide-list.hidden {
+      display: none;
+    }
+
+    .guide-list li strong {
+      color: #ffd27d;
+    }
+
+    .guide-sprites {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .guide-sprite-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 7px 3px 4px;
+      background: rgba(16, 10, 6, 0.78);
+      border: 1px solid rgba(212, 155, 75, 0.36);
+      border-radius: 7px;
+    }
+
+    .guide-sprite-canvas {
+      width: 30px;
+      height: 30px;
+      border-radius: 5px;
+      background: radial-gradient(circle, rgba(58, 36, 22, 0.85), rgba(16, 10, 6, 0.95));
+      border: 1px solid rgba(212, 155, 75, 0.25);
+      flex-shrink: 0;
+      display: block;
+    }
+
+    .guide-sprite-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #f4dfb7;
+      line-height: 1.15;
+    }
+
+    .share-preview {
+      background: rgba(12, 8, 5, 0.85);
+      border: 1px solid rgba(107, 200, 224, 0.5);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.48;
+      color: #e6f6ff;
+      white-space: pre-wrap;
+      margin: 10px 0 12px;
+      text-align: left;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .share-preview.hidden {
+      display: none;
+    }
+
+    .result-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .result-stat-box {
+      background: rgba(14, 9, 5, 0.72);
+      border: 1px solid rgba(212, 155, 75, 0.45);
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+
+    .result-stat-box .k {
+      font-size: 10.5px;
+      color: #cbb082;
+      text-transform: uppercase;
+    }
+
+    .result-stat-box .v {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffd27d;
+      margin-top: 2px;
+    }
+
+    /* === SKOR TABLOSU === */
+    .rank-msg {
+      text-align: center;
+      font-weight: 800;
+      font-size: 13.5px;
+      color: #ffd27d;
+      min-height: 18px;
+      margin: 2px 0 8px;
+    }
+
+    .rank-msg.record {
+      color: #7cf29c;
+      animation: badgePulse 1.2s infinite ease-in-out;
+    }
+
+    .rank-msg.missed {
+      color: #d7c099;
+      font-weight: 700;
+    }
+
+    .name-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: #dfc395;
+      font-weight: 700;
+    }
+
+    .name-input {
+      background: rgba(12, 8, 5, 0.85);
+      border: 1.5px solid #d49b4b;
+      border-radius: 6px;
+      color: #fff0d0;
+      padding: 5px 9px;
+      font-size: 13px;
+      font-weight: 700;
+      width: 160px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: auto;
+    }
+
+    .name-input:focus {
+      border-color: #ffd27d;
+      box-shadow: 0 0 0 2px rgba(255, 210, 125, 0.25);
+    }
+
+    .board-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .board-tab {
+      flex: 1 1 0;
+      background: rgba(20, 12, 7, 0.6);
+      border: 1px solid rgba(212, 155, 75, 0.4);
+      border-radius: 7px;
+      color: #d7c099;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .board-tab.active {
+      background: linear-gradient(180deg, #c98a3e, #7c4c18);
+      border-color: #e6b56c;
+      color: #fff6e0;
+    }
+
+    .board-wrap {
+      max-height: 38dvh;
+      overflow-y: auto;
+      border: 1px solid rgba(212, 155, 75, 0.4);
+      border-radius: 8px;
+      background: rgba(12, 8, 5, 0.6);
+      margin-bottom: 10px;
+    }
+
+    .score-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .score-table th {
+      position: sticky;
+      top: 0;
+      background: #2a190e;
+      color: #cbb082;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      padding: 5px 7px;
+      text-align: left;
+    }
+
+    .score-table td {
+      padding: 4px 7px;
+      border-top: 1px solid rgba(212, 155, 75, 0.15);
+      color: #f4e3c1;
+      text-align: left;
+    }
+
+    .score-table .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .score-table .rank-cell {
+      width: 34px;
+      text-align: center;
+    }
+
+    .score-table .name-cell {
+      max-width: 140px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .score-table tr.me td {
+      background: rgba(255, 190, 85, 0.22);
+      color: #fff3cf;
+      font-weight: 800;
+    }
+
+    .score-table tr.me td:first-child {
+      box-shadow: inset 3px 0 0 #ffbe55;
+    }
+
+    .score-table td.empty {
+      text-align: center;
+      color: #9e8864;
+      padding: 14px;
+    }
+
+    .copy-toast {
+      text-align: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #7cf29c;
+      min-height: 18px;
+      margin-bottom: 6px;
+    }
+
+    .touch-controls {
+      position: absolute;
+      bottom: 24px;
+      left: 18px;
+      right: 18px;
+      z-index: 6;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .touch-controls.hidden-controls {
+      display: none;
+    }
+
+    .joystick-zone {
+      pointer-events: auto;
+      position: relative;
+      width: 108px;
+      height: 108px;
+      background: radial-gradient(circle, rgba(62, 41, 27, 0.56), rgba(30, 19, 13, 0.74));
+      border: 2px solid rgba(196, 142, 71, 0.8);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.65), 0 4px 12px rgba(0, 0, 0, 0.45);
+    }
+
+    .joystick-stick {
+      width: 46px;
+      height: 46px;
+      background: radial-gradient(circle, #ffca57, #8a541a);
+      border: 2px solid #ffe8ad;
+      border-radius: 50%;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+      position: absolute;
+      transform: translate(0, 0);
+      transition: transform 0.05s ease-out;
+    }
+
+    .action-buttons {
+      pointer-events: auto;
+      position: relative;
+      width: 156px;
+      height: 142px;
+      flex-shrink: 0;
+    }
+
+    .btn-action {
+      position: absolute;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, rgba(223, 147, 54, 0.88), rgba(105, 60, 16, 0.92));
+      border: 2.5px solid rgba(255, 213, 130, 0.92);
+      color: #fff8eb;
+      font-weight: 800;
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      line-height: 1.1;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55), inset 0 2px 4px rgba(255, 255, 255, 0.28);
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.08s ease, filter 0.1s ease;
+    }
+
+    .btn-shoot {
+      left: 0;
+      bottom: 0;
+      background: linear-gradient(145deg, rgba(226, 114, 42, 0.88), rgba(112, 38, 12, 0.92));
+      border-color: rgba(255, 198, 112, 0.94);
+    }
+
+    .btn-shoot::before {
+      content: "🔥";
+      font-size: 12px;
+    }
+
+    .btn-jump {
+      right: 0;
+      top: 0;
+      background: linear-gradient(145deg, rgba(46, 152, 188, 0.88), rgba(18, 72, 98, 0.92));
+      border-color: rgba(140, 235, 255, 0.94);
+    }
+
+    .btn-jump::before {
+      content: "▲";
+      font-size: 10px;
+      color: #c8f5ff;
+    }
+
+    .btn-action:active,
+    .btn-action.is-pressed {
+      transform: scale(0.92);
+      filter: brightness(1.18);
+    }
+
+    .controls-hint {
+      position: absolute;
+      bottom: 6px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      background: rgba(16, 10, 6, 0.72);
+      border: 1px solid rgba(212, 155, 75, 0.35);
+      border-radius: 999px;
+      padding: 3px 12px;
+      text-align: center;
+      font-size: 11px;
+      color: #d8be92;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    /* Dikey telefonda döndürülmüş çerçeve: görünür yükseklik 100vw */
+    .frame.portrait-landscape .info-box {
+      max-height: 92vw;
+    }
+
+    /* Kısa (yatay telefon) ekranlarda Oyun Bitti: solda sonuç ve butonlar, sağda skor tablosu */
+    .frame.compact-ui #gameoverOverlay .info-box {
+      max-width: 780px !important;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+      grid-template-areas:
+        "title tabs"
+        "sub board"
+        "stats board"
+        "rank board"
+        "name board"
+        "btns board"
+        "toast board"
+        "share share";
+      grid-template-rows: auto auto auto auto auto auto 1fr auto;
+      column-gap: 14px;
+      align-items: start;
+      padding: 10px 14px;
+    }
+
+    .frame.compact-ui #gameoverOverlay #goTitle {
+      grid-area: title;
+      margin-bottom: 2px;
+    }
+
+    .frame.compact-ui #gameoverOverlay #goSubtitle {
+      grid-area: sub;
+      margin-bottom: 4px;
+      font-size: 11px;
+    }
+
+    .frame.compact-ui #gameoverOverlay .result-stats-grid {
+      grid-area: stats;
+      margin: 4px 0 6px;
+      gap: 6px;
+    }
+
+    .frame.compact-ui #gameoverOverlay .result-stat-box {
+      padding: 4px;
+    }
+
+    .frame.compact-ui #gameoverOverlay .result-stat-box .v {
+      font-size: 14px;
+    }
+
+    .frame.compact-ui #gameoverOverlay #goRankMsg {
+      grid-area: rank;
+      margin: 0 0 6px;
+      font-size: 12px;
+    }
+
+    .frame.compact-ui #gameoverOverlay .name-row {
+      grid-area: name;
+      margin-bottom: 6px;
+    }
+
+    .frame.compact-ui #gameoverOverlay .btn-row {
+      grid-area: btns;
+      gap: 6px;
+    }
+
+    .frame.compact-ui #gameoverOverlay .primary-action-btn {
+      flex: 1 1 auto;
+      padding: 7px 10px;
+      font-size: 12.5px;
+    }
+
+    .frame.compact-ui #gameoverOverlay #goCopyToast {
+      grid-area: toast;
+      margin-bottom: 0;
+    }
+
+    .frame.compact-ui #gameoverOverlay .board-tabs {
+      grid-area: tabs;
+      margin-bottom: 4px;
+      align-self: end;
+    }
+
+    .frame.compact-ui #gameoverOverlay .board-wrap {
+      grid-area: board;
+      align-self: stretch;
+      height: 0;
+      min-height: 100%;
+      max-height: none;
+      margin-bottom: 0;
+    }
+
+    .frame.compact-ui #gameoverOverlay #goSharePreview {
+      grid-area: share;
+      margin: 8px 0 0;
+    }
+
+    @media (max-width: 900px), (max-height: 540px) {
+      .hud {
+        top: 6px;
+        left: 6px;
+        right: 6px;
+        padding: 4px 8px;
+        font-size: 10.5px;
+        gap: 5px;
+      }
+      .hud-group {
+        gap: 6px;
+      }
+      .bar-outer {
+        width: 58px;
+        height: 9px;
+      }
+      .bar-outer.gate-outer {
+        width: 66px;
+      }
+      .bar-outer.steam-outer {
+        width: 50px;
+      }
+      .hud-btn {
+        padding: 3px 7px;
+        font-size: 10px;
+      }
+      .touch-controls {
+        bottom: 14px;
+        left: 12px;
+        right: 12px;
+      }
+      .joystick-zone {
+        width: 88px;
+        height: 88px;
+      }
+      .joystick-stick {
+        width: 38px;
+        height: 38px;
+      }
+      .action-buttons {
+        width: 138px;
+        height: 128px;
+      }
+      .btn-action {
+        width: 62px;
+        height: 62px;
+        font-size: 11.5px;
+      }
+      .info-box {
+        padding: 12px 14px;
+      }
+      .info-box h2 {
+        font-size: 17px;
+      }
+      .daily-details-grid {
+        grid-template-columns: 1fr;
+      }
+      .guide-toolbar {
+        flex-wrap: wrap;
+      }
+      .guide-lang-switch {
+        margin-left: auto;
+      }
+      .guide-list {
+        font-size: 11.5px;
+        gap: 4px;
+      }
+      .controls-hint {
+        display: none;
+      }
+      .board-wrap {
+        max-height: 34dvh;
+      }
+      .score-table {
+        font-size: 11px;
+      }
+      .name-input {
+        width: 130px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame" id="gameFrame">
+    <div class="canvas-container" id="canvasContainer">
+      <canvas id="gameCanvas" width="960" height="540"></canvas>
+
+      <div class="hud">
+        <div class="hud-group">
+          <span id="dailyHudPill" class="daily-hud-pill hidden">Günün Kazanı #1</span>
+          <div class="stat"><span id="lblLevel">Seviye</span>: <span id="levelEl" class="val">1</span></div>
+          <div class="stat"><span id="lblScore">Puan</span>: <span id="scoreEl" class="val">0</span></div>
+
+          <div class="bar-wrap">
+            <span id="lblLives">Can</span>
+            <div class="bar-outer" aria-label="Can Barı">
+              <div id="hpBarFill" class="bar-fill hp-bar-fill"></div>
+            </div>
+          </div>
+
+          <div class="bar-wrap">
+            <span id="lblSteam">Buhar</span>
+            <div class="bar-outer steam-outer" aria-label="Buhar Barı">
+              <div id="steamBarFill" class="bar-fill steam-bar-fill"></div>
+            </div>
+          </div>
+
+          <div class="bar-wrap">
+            <span id="lblGate">Geçit</span>:
+            <div class="bar-outer gate-outer" aria-label="Geçit İlerlemesi">
+              <div id="gateBarFill" class="bar-fill gate-bar-fill"></div>
+            </div>
+            <span id="gateProgressText" class="val">0/180</span>
+          </div>
+
+          <div class="bonus-badges">
+            <span id="shieldBadge" class="badge badge-shield hidden">Kalkan x3</span>
+            <span id="overdriveBadge" class="badge badge-overdrive hidden">Aşırı Yük 18s</span>
+            <span id="chronoBadge" class="badge badge-chrono hidden">Zaman 15s</span>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <button id="fullscreenBtn" class="hud-btn" type="button">Tam Ekran</button>
+          <button id="touchToggleBtn" class="hud-btn" type="button">Dokunmatik</button>
+          <button id="langBtn" class="hud-btn" type="button">Dil: TR</button>
+          <button id="pauseBtn" class="hud-btn" type="button">Duraklat</button>
+          <button id="audioBtn" class="hud-btn" type="button">Ses: Açık</button>
+          <button id="restartBtn" class="hud-btn" type="button">Yeniden</button>
+        </div>
+      </div>
+
+      <!-- Başlangıç: Günün Kazanı & Klasik Macera -->
+      <div id="introOverlay" class="overlay-card">
+        <div class="info-box">
+          <h2 id="introTitle">Clockwork Extinction</h2>
+          <p id="introSubtitle" class="info-subtitle">Her gün yenilenen Günün Kazanı mücadelesine katıl, saatli vana bulmacasını çöz ve Reddit skor kartını paylaş!</p>
+
+          <div class="daily-card">
+            <div class="daily-header">
+              <div class="daily-title-wrap">
+                <span id="dailyBadgeTag" class="daily-badge-tag">GÜNÜN OYUNU</span>
+                <span id="dailyBoilerTitle" class="daily-boiler-name">Günün Kazanı #1</span>
+              </div>
+              <span id="dailyStreakPill" class="streak-pill">🔥 0 Gün Seri</span>
+            </div>
+
+            <div class="daily-details-grid">
+              <div class="daily-mini-box">
+                <div id="lblDailyMod" class="daily-mini-label">GÜNÜN MODU</div>
+                <div id="dailyModName" class="daily-mini-val">-</div>
+                <div id="dailyModDesc" class="daily-mini-desc">-</div>
+              </div>
+              <div class="daily-mini-box">
+                <div id="lblDailyPuzzle" class="daily-mini-label">GÜNÜN BULMACASI (VANA ŞİFRESİ)</div>
+                <div id="dailyPuzzleSeq" class="daily-mini-val">⚙️ → 🔥 → ⚡</div>
+                <div id="dailyPuzzleHint" class="daily-mini-desc">-</div>
+              </div>
+            </div>
+
+            <div class="daily-footer-bar">
+              <span id="dailyBestLabel">Bugünkü En İyi: 0</span>
+              <div class="history-strip" id="dailyHistoryStrip" title="Son 7 Gün"></div>
+              <span id="dailyCountdown">Sonraki: 00:00:00</span>
+            </div>
+
+            <div class="btn-row">
+              <button id="startDailyBtn" class="primary-action-btn daily-cta" type="button">🔥 Günün Kazanını Oyna</button>
+              <button id="copyIntroShareBtn" class="primary-action-btn secondary-cta hidden" type="button">📋 Paylaş</button>
+            </div>
+          </div>
+
+          <div class="guide-toolbar">
+            <button id="toggleGuideBtn" class="guide-toggle-btn" type="button">Nasıl Oynanır? (Kılavuzu Göster / Gizle)</button>
+            <div id="guideLangSwitch" class="guide-lang-switch" role="group" aria-label="Kılavuz Dili">
+              <button type="button" class="guide-lang-btn active" data-guide-lang="tr" title="Türkçe">TR</button>
+              <button type="button" class="guide-lang-btn" data-guide-lang="en" title="English">EN</button>
+              <button type="button" class="guide-lang-btn" data-guide-lang="de" title="Deutsch">DE</button>
+              <button type="button" class="guide-lang-btn" data-guide-lang="fr" title="Français">FR</button>
+              <button type="button" class="guide-lang-btn" data-guide-lang="es" title="Español">ES</button>
+            </div>
+          </div>
+          <ul id="guideList" class="guide-list hidden">
+            <li id="guideMove"><span id="guideMoveText"><strong>Hareket &amp; Zıpla:</strong> Mobil joystick veya <strong>A/D / Yön Tuşları</strong> ile ilerle; <strong>ZIPLA</strong> veya <strong>W / Yukarı Ok / Boşluk</strong> ile zıpla.</span>
+              <div class="guide-sprites">
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="hero"></canvas><span class="guide-sprite-label" data-sprite-label="hero">Buhar Askeri (Sen)</span></span>
+              </div>
+            </li>
+            <li id="guideShoot">
+              <span id="guideShootText"><strong>Buhar Atışı:</strong> <strong>ATEŞ</strong> veya <strong>F</strong> ile buhar mermisi göndererek ateşli testere-droneları, zombileri, dinazorları, yaratıkları ve meteorları vur.</span>
+              <div class="guide-sprites">
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="drone"></canvas><span class="guide-sprite-label" data-sprite-label="drone">Testere-Drone</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="zombie"></canvas><span class="guide-sprite-label" data-sprite-label="zombie">Zombi</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="rex"></canvas><span class="guide-sprite-label" data-sprite-label="rex">Mekanik T-Rex</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="ptero"></canvas><span class="guide-sprite-label" data-sprite-label="ptero">Uçan Ptero</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="creature"></canvas><span class="guide-sprite-label" data-sprite-label="creature">Buhar Yaratığı</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="meteor"></canvas><span class="guide-sprite-label" data-sprite-label="meteor">Meteor</span></span>
+              </div>
+            </li>
+            <li id="guideDaily">
+              <span id="guideDailyText"><strong>Günün Kazanı &amp; Bulmacası:</strong> Günlük modda herkes aynı tohum (seed) ve aynı günlük mutatörle oynar. 3. Sektör Geçidi'ni geçerek günlük serini (streak) uzat; ayrıca havada süzülen <strong>3 sembollü Vana Şifresini</strong> sırayla toplayıp büyük bonus kazan!</span>
+              <div class="guide-sprites">
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="gearCollect"></canvas><span class="guide-sprite-label" data-sprite-label="gearCollect">Altın Dişli (Geçit)</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="relayGear"></canvas><span class="guide-sprite-label" data-sprite-label="relayGear">Altın Dişli Rölesi</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="relayFlame"></canvas><span class="guide-sprite-label" data-sprite-label="relayFlame">Bakır Alev Rölesi</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="relayBolt"></canvas><span class="guide-sprite-label" data-sprite-label="relayBolt">Safir Bobin Rölesi</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="relayChrono"></canvas><span class="guide-sprite-label" data-sprite-label="relayChrono">Zaman Kumu Rölesi</span></span>
+              </div>
+            </li>
+            <li id="guideBonus">
+              <span id="guideBonusText"><strong>Uzun Süreli Bonuslar:</strong> Kanatlı <strong>Yaşam İksiri</strong> (+1 Can), <strong>Buhar Kalkanı</strong> (3 darbe), <strong>Aşırı Yük</strong> (18 sn çift atış) ve <strong>Zaman Çarkı</strong> (15 sn yavaşlatma) yakala!</span>
+              <div class="guide-sprites">
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="heal"></canvas><span class="guide-sprite-label" data-sprite-label="heal">Yaşam İksiri (+1 Can)</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="shield"></canvas><span class="guide-sprite-label" data-sprite-label="shield">Buhar Kalkanı (3 Darbe)</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="overdrive"></canvas><span class="guide-sprite-label" data-sprite-label="overdrive">Aşırı Yük (Çift Atış)</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="chrono"></canvas><span class="guide-sprite-label" data-sprite-label="chrono">Zaman Çarkı (Yavaşlat)</span></span>
+              </div>
+            </li>
+            <li id="guideWeather">
+              <span id="guideWeatherText"><strong>Hava &amp; Engeller:</strong> <strong>Yağmur</strong>, <strong>Kar</strong> ve <strong>Sis</strong> katmanları değişir; ileriki seviyelerde barikatlar, buhar vanaları ve mekanik dinazorlar çıkar!</span>
+              <div class="guide-sprites">
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="spikeBarricade"></canvas><span class="guide-sprite-label" data-sprite-label="spikeBarricade">Çivili Barikat (Kır/Zıpla)</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="steamVent"></canvas><span class="guide-sprite-label" data-sprite-label="steamVent">Buhar Vanası (Kaç)</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="sawPost"></canvas><span class="guide-sprite-label" data-sprite-label="sawPost">Testere Direği (Zıpla)</span></span>
+                <span class="guide-sprite-chip"><canvas class="guide-sprite-canvas" width="64" height="64" data-sprite="teslaArc"></canvas><span class="guide-sprite-label" data-sprite-label="teslaArc">Tesla Arkı (Altından Geç)</span></span>
+              </div>
+            </li>
+          </ul>
+
+          <div class="btn-row" style="margin-top: 6px;">
+            <button id="startArcadeBtn" class="primary-action-btn" type="button">⚙️ Klasik Macera (Arcade)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Duraklatıldı Ekranı -->
+      <div id="pauseOverlay" class="overlay-card hidden">
+        <div class="info-box" style="max-width: 400px; text-align: center;">
+          <h2 id="pauseTitle">Oyun Duraklatıldı</h2>
+          <p id="pauseSubtitle" class="info-subtitle">Kaldığın yerden devam etmek için aşağıdaki butona bas veya <strong>P / Esc</strong> tuşuna tıkla.</p>
+          <div class="btn-row">
+            <button id="resumeGameBtn" class="primary-action-btn" type="button">Devam Et</button>
+            <button id="pauseMenuBtn" class="primary-action-btn secondary-cta" type="button">Ana Menü</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Günlük Kazan Zafer (3. Sektör Tamamlandı) Ekranı -->
+      <div id="dailyVictoryOverlay" class="overlay-card hidden">
+        <div class="info-box" style="max-width: 520px; text-align: center;">
+          <h2 id="dailyVictoryTitle">👑 GÜNÜN KAZANI TAMAMLANDI!</h2>
+          <p id="dailyVictorySub" class="info-subtitle">Günlük serin güncellendi! Sonucunu Reddit için kopyalayabilir veya daha yüksek skor için Uzatmalara geçebilirsin.</p>
+          <div class="result-stats-grid">
+            <div class="result-stat-box">
+              <div id="dvLblScore" class="k">Skor</div>
+              <div id="dvScoreVal" class="v">0</div>
+            </div>
+            <div class="result-stat-box">
+              <div id="dvLblStreak" class="k">Günlük Seri</div>
+              <div id="dvStreakVal" class="v">🔥 1</div>
+            </div>
+            <div class="result-stat-box">
+              <div id="dvLblPuzzle" class="k">Bulmaca</div>
+              <div id="dvPuzzleVal" class="v">✅</div>
+            </div>
+          </div>
+          <pre id="dvSharePreview" class="share-preview"></pre>
+          <div id="dvCopyToast" class="copy-toast"></div>
+          <div class="btn-row">
+            <button id="dvCopyBtn" class="primary-action-btn daily-cta" type="button">📋 Reddit İçin Kopyala</button>
+            <button id="dvOvertimeBtn" class="primary-action-btn" type="button">🚀 Uzatmalara Geç (Sektör 4+)</button>
+            <button id="dvMenuBtn" class="primary-action-btn secondary-cta" type="button">Ana Menü</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Oyun Bitti & Paylaşım Ekranı -->
+      <div id="gameoverOverlay" class="overlay-card hidden">
+        <div class="info-box" style="max-width: 560px; text-align: center;">
+          <h2 id="goTitle">OYUN BİTTİ</h2>
+          <p id="goSubtitle" class="info-subtitle"></p>
+          <div class="result-stats-grid">
+            <div class="result-stat-box">
+              <div id="goLblLevel" class="k">Seviye</div>
+              <div id="goLevelVal" class="v">1</div>
+            </div>
+            <div class="result-stat-box">
+              <div id="goLblScore" class="k">Puan</div>
+              <div id="goScoreVal" class="v">0</div>
+            </div>
+            <div class="result-stat-box">
+              <div id="goLblExtra" class="k">En İyi</div>
+              <div id="goExtraVal" class="v">0</div>
+            </div>
+          </div>
+          <!-- Skor Tablosu -->
+          <div id="goRankMsg" class="rank-msg"></div>
+          <div class="name-row">
+            <label id="goNameLabel" for="goNameInput">İsmin:</label>
+            <input id="goNameInput" class="name-input" type="text" maxlength="14" autocomplete="off" spellcheck="false" />
+          </div>
+          <div class="board-tabs" role="tablist">
+            <button id="boardTabDaily" class="board-tab" type="button" role="tab">🔥 Günlük</button>
+            <button id="boardTabArcade" class="board-tab" type="button" role="tab">⚙️ Klasik</button>
+          </div>
+          <div class="board-wrap">
+            <table class="score-table">
+              <thead>
+                <tr>
+                  <th class="rank-cell">#</th>
+                  <th id="thName">İsim</th>
+                  <th id="thScore" class="num">Puan</th>
+                  <th id="thSector" class="num">Sektör</th>
+                  <th id="thExtra">Tarih</th>
+                </tr>
+              </thead>
+              <tbody id="goBoardBody"></tbody>
+            </table>
+          </div>
+
+          <div class="btn-row">
+            <button id="goCopyBtn" class="primary-action-btn daily-cta hidden" type="button">📋 Reddit İçin Kopyala</button>
+            <button id="goRetryBtn" class="primary-action-btn" type="button">Tekrar Oyna</button>
+            <button id="goMenuBtn" class="primary-action-btn secondary-cta" type="button">Ana Menü</button>
+          </div>
+          <div id="goCopyToast" class="copy-toast" style="margin-top: 6px;"></div>
+          <pre id="goSharePreview" class="share-preview hidden"></pre>
+        </div>
+      </div>
+
+      <div class="touch-controls hidden-controls" id="touchControls">
+        <div class="joystick-zone" id="joystickZone">
+          <div class="joystick-stick" id="joystickStick"></div>
+        </div>
+
+        <div class="action-buttons">
+          <div class="btn-action btn-shoot" id="btnShoot">ATEŞ</div>
+          <div class="btn-action btn-jump" id="btnJump">ZIPLA</div>
+        </div>
+      </div>
+
+      <div id="controlsHint" class="controls-hint">
+        <strong>Klavye:</strong> A/D (Hareket) &bull; W/Boşluk (Zıpla) &bull; F (Ateş) &bull; P/Esc (Duraklat) &bull; Tam Ekran Butonu
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Clockwork Extinction</title>
+    <link rel="modulepreload" href="splash.js">
+    <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      width: 100dvw;
+      height: 100dvh;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: #f4e3c1;
+      background:
+        radial-gradient(circle at 78% 22%, rgba(255, 214, 140, 0.22), transparent 34%),
+        radial-gradient(circle at 18% 85%, rgba(84, 200, 235, 0.14), transparent 40%),
+        linear-gradient(180deg, #14202b 0%, #223647 55%, #2e1b0f 100%);
+    }
+
+    .gear {
+      position: absolute;
+      border-radius: 50%;
+      border: 10px dashed rgba(255, 198, 120, 0.16);
+      animation: spin 18s linear infinite;
+      pointer-events: none;
+    }
+
+    .gear.g1 {
+      width: 180px;
+      height: 180px;
+      left: -40px;
+      top: -40px;
+    }
+
+    .gear.g2 {
+      width: 120px;
+      height: 120px;
+      right: -20px;
+      bottom: 12%;
+      animation-direction: reverse;
+      animation-duration: 12s;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    main {
+      position: relative;
+      display: grid;
+      gap: 0.7rem;
+      justify-items: center;
+      text-align: center;
+      padding: 1.2rem 1.4rem;
+      max-width: 92vw;
+      background: linear-gradient(160deg, rgba(64, 40, 24, 0.9), rgba(24, 15, 9, 0.94));
+      border: 2px solid #d49b4b;
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    .goggles {
+      display: flex;
+      gap: 6px;
+    }
+
+    .lens {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 3px solid #b87b28;
+      background: radial-gradient(circle at 35% 35%, #fff4b8, #ffb22e 35%, #ff5a14 72%, #b3180a);
+      box-shadow: 0 0 14px rgba(255, 92, 24, 0.85);
+      animation: glow 1.8s ease-in-out infinite;
+    }
+
+    @keyframes glow {
+      50% {
+        box-shadow: 0 0 22px rgba(255, 92, 24, 1);
+      }
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(18px, 5vw, 26px);
+      color: #ffbe55;
+      letter-spacing: 0.3px;
+    }
+
+    p {
+      margin: 0;
+      font-size: clamp(11px, 3.2vw, 13px);
+      color: #dfc395;
+    }
+
+    button {
+      margin-top: 0.3rem;
+      background: linear-gradient(180deg, #e09c46, #8f571c);
+      color: #fff8eb;
+      border: 2px solid #ffd27d;
+      border-radius: 10px;
+      padding: 0.6rem 1.8rem;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+
+    button:hover {
+      filter: brightness(1.12);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+    </style>
+  </head>
+  <body>
+    <div class="gear g1"></div>
+    <div class="gear g2"></div>
+    <main>
+      <div class="goggles" aria-hidden="true">
+        <span class="lens"></span>
+        <span class="lens"></span>
+      </div>
+      <h1>Clockwork Extinction</h1>
+      <p>Günün Kazanı • Vana Şifresi • Skor Tablosu</p>
+      <button id="start-btn" type="button">▶ Oyna</button>
+    </main>
+    <script src="splash.js" type="module"></script>
+  </body>
+</html>
