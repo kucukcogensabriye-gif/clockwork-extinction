@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "../../dist/types/server.tsbuildinfo",
+    "lib": ["es2023"],
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts"]
+}
