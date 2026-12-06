@@ -4,13 +4,22 @@
   "post": {
     "dir": "public",
     "entrypoints": {
-      "default": { "entry": "splash.html", "height": "tall" },
-      "game": { "entry": "game.html" }
+      "default": {
+        "entry": "splash.html",
+        "height": "tall"
+      },
+      "game": {
+        "entry": "game.html"
+      }
     }
   },
   "server": {
     "dir": "dist/server",
     "entry": "index.js"
+  },
+  "scripts": {
+    "dev": "node scripts/watch.mjs",
+    "build": "npm run build"
   },
   "menu": {
     "items": [
