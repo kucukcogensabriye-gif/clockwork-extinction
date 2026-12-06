@@ -17,12 +17,12 @@ Buhar silahınla saatli testere-droneları, zombileri, mekanik dinozorları ve m
 
 ### Kontroller
 
-| İşlem | Klavye | Mobil |
-| --- | --- | --- |
-| Hareket | A / D veya yön tuşları | Ekrandaki joystick |
-| Zıpla | W, Yukarı ok veya Boşluk | ZIPLA düğmesi |
-| Ateş | F | ATEŞ düğmesi |
-| Duraklat | P veya Esc | — |
+| İşlem    | Klavye                   | Mobil              |
+| -------- | ------------------------ | ------------------ |
+| Hareket  | A / D veya yön tuşları   | Ekrandaki joystick |
+| Zıpla    | W, Yukarı ok veya Boşluk | ZIPLA düğmesi      |
+| Ateş     | F                        | ATEŞ düğmesi       |
+| Duraklat | P veya Esc               | —                  |
 
 Skorlar ve seriler oyuncunun kendi tarayıcısında saklanır.
 
@@ -42,14 +42,14 @@ npm run playtest
 
 ## Komutlar
 
-| Komut | Ne yapar |
-| --- | --- |
-| `npm run playtest` | Oyunu test topluluğunda çalıştırır |
-| `npm run build` | İstemciyi `public/`, sunucuyu `dist/server/` içine derler |
-| `npm run test` | Tip kontrolü, lint, birim testler ve derleme |
-| `npm run format` | Kodu Biome ile biçimlendirir |
-| `npm run clean` | Derleme çıktılarını siler |
-| `npm run publish` | Uygulamayı Reddit'e yayınlar |
+| Komut              | Ne yapar                                                  |
+| ------------------ | --------------------------------------------------------- |
+| `npm run playtest` | Oyunu test topluluğunda çalıştırır                        |
+| `npm run build`    | İstemciyi `public/`, sunucuyu `dist/server/` içine derler |
+| `npm run test`     | Tip kontrolü, lint, birim testler ve derleme              |
+| `npm run format`   | Kodu Biome ile biçimlendirir                              |
+| `npm run clean`    | Derleme çıktılarını siler                                 |
+| `npm run publish`  | Uygulamayı Reddit'e yayınlar                              |
 
 ## Klasör yapısı
 
